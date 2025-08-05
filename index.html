@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lista de Presença - II Semana de Ciências Contábeis</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #fff0f5; /* rosa bem clarinho */
+      padding: 20px;
+      background-image: url('https://i.imgur.com/vZed5oZ.png'); /* marca d'água com contabilidade */
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      background-attachment: fixed;
+    }
+
+    h2 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 20px;
+    }
+
+    form {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 8px;
+      max-width: 450px;
+      margin: auto;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      box-sizing: border-box;
+    }
+
+    button {
+      background-color: #d96fa1;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+
+    button:hover {
+      background-color: #c85e93;
+    }
+
+    .message {
+      margin-top: 15px;
+      font-weight: bold;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Lista de Presença<br>II Semana de Ciências Contábeis</h2>
+
+  <form id="presencaForm">
+    <label for="nome">Nome completo:</label>
+    <input type="text" id="nome" name="nome" required />
+
+    <label for="email">E-mail:</label>
+    <input type="email" id="email" name="email" required />
+
+    <label for="matricula">Matrícula:</label>
+    <input type="text" id="matricula" name="matricula" />
+
+    <label for="turma">Turma:</label>
+    <input type="text" id="turma" name="turma" required />
+
+    <label for="tipo">Tipo:</label>
+    <select id="tipo" name="tipo" required>
+      <option value="">Selecione...</option>
+      <option value="Aluno">Aluno</option>
+      <option value="Comunidade Externa">Comunidade Externa</option>
+    </select>
+
+    <button type="submit">Registrar Presença</button>
+    <div class="message" id="mensagem"></div>
+  </form>
+
+  <script>
+    const form = document.getElementById('presencaForm');
+    const mensagem = document.getElementById('mensagem');
+
+    const latitudePermitida = -9.974958;
+    const longitudePermitida = -67.809963;
+    const raioMaximoMetros = 200;
+
+    function calcularDistancia(lat1, lon1, lat2, lon2) {
+      function toRad(x) { return x * Math.PI / 180; }
+      const R = 6371000; // raio da Terra em metros
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function horarioPermitido() {
+      const agora = new Date();
+      const hora = agora.getHours();
+      return hora >= 7 && hora < 17;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      mensagem.textContent = "Verificando localização...";
+
+      if (!horarioPermitido()) {
+        mensagem.textContent = "Fora do horário permitido (7h às 17h)";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition((position) => {
+        const distancia = calcularDistancia(
+          position.coords.latitude,
+          position.coords.longitude,
+          latitudePermitida,
+          longitudePermitida
+        );
+
+        if (distancia > raioMaximoMetros) {
+          mensagem.textContent = "Você está fora da área permitida para registrar presença.";
+          return;
+        }
+
+        mensagem.textContent = "Enviando presença...";
+        const formData = new FormData(form);
+
+        fetch("https://script.google.com/macros/s/AKfycbw9e_6bEcGh-5u63f1-owZs06Q3WdbJ-kduHzvhtroHbhfM3ZUIQt6Fk6X2FHpTC0O7/exec", {
+          method: "POST",
+          body: formData
+        })
+        .then(res => res.text())
+        .then(data => {
+          mensagem.textContent = "Presença registrada com sucesso!";
+          form.reset();
+        })
+        .catch(err => {
+          console.error(err);
+          mensagem.textContent = "Erro ao enviar presença. Tente novamente.";
+        });
+
+      }, () => {
+        mensagem.textContent = "Não foi possível acessar sua localização.";
+      });
+    });
+  </script>
+</body>
+</html>
